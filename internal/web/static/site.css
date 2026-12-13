@@ -1,17 +1,14 @@
-/* OpenMaker. Tokens are copied from the OpenPak website's input.css (the
-   "console system UI" palette): paper is the shell, raised a tile, the cyan cursor
-   marks only hover, focus and the current item, indigo is for links and primary
-   actions. No gradients. Light and dark follow the reader's system setting. */
+/* OpenMaker uses the Relay palette from openpak.org's web/src/input.css. */
 @font-face { font-family: "M PLUS Rounded 1c"; font-weight: 500; font-display: swap; src: url(fonts/mplus-rounded-500.woff2) format("woff2"); }
 @font-face { font-family: "M PLUS Rounded 1c"; font-weight: 700; font-display: swap; src: url(fonts/mplus-rounded-700.woff2) format("woff2"); }
 @font-face { font-family: "M PLUS Rounded 1c"; font-weight: 800; font-display: swap; src: url(fonts/mplus-rounded-800.woff2) format("woff2"); }
 
 :root {
   color-scheme: light dark;
-  --paper: #f1f4f8; --paper-2: #e7ecf3; --raised: #ffffff; --sunk: #dde4ee;
-  --ink: #0f172a; --ink-2: #334155; --muted: #5b697d; --line: #dce3ed; --line-2: #c2ccdb;
-  --cursor: #0891b2; --cursor-2: #22d3ee;
-  --accent: #1d4ed8; --accent-2: #2563eb; --accent-weak: #e8f0fe; --accent-line: #bfd4fc;
+  --paper: #f5f7f9; --paper-2: #e7ecf3; --raised: #ffffff; --sunk: #dde4ee;
+  --ink: #142938; --ink-2: #334155; --muted: #506374; --line: #dce3ed; --line-2: #c2ccdb;
+  --cursor: #007d79; --cursor-2: #53d3c4;
+  --accent: #006e6a; --accent-2: #007d79; --accent-weak: #e0f5f1; --accent-line: #a6dcd5;
   --warn-weak: #fef5e1; --warn-line: #f5d694;
   --shadow-sm: 0 1px 2px rgb(15 23 42 / .05), 0 1px 1px rgb(15 23 42 / .03);
   --shadow-lg: 0 2px 4px rgb(15 23 42 / .06), 0 20px 42px -16px rgb(15 23 42 / .26);
@@ -20,10 +17,10 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #0f141d; --paper-2: #151c28; --raised: #1a2232; --sunk: #0a0e15;
+    --paper: #0b1c29; --paper-2: #151c28; --raised: #142938; --sunk: #0a0e15;
     --ink: #f1f5f9; --ink-2: #cbd5e1; --muted: #8b9bb2; --line: #243044; --line-2: #33435d;
-    --cursor: #22d3ee; --cursor-2: #7ef2ff;
-    --accent: #60a5fa; --accent-2: #93c5fd; --accent-weak: #142544; --accent-line: #25467d;
+    --cursor: #53d3c4; --cursor-2: #92ebdc;
+    --accent: #53d3c4; --accent-2: #92ebdc; --accent-weak: #103635; --accent-line: #24635f;
     --warn-weak: #33260f; --warn-line: #694c1a;
     --shadow-sm: 0 1px 2px rgb(0 0 0 / .35);
     --shadow-lg: 0 4px 8px rgb(0 0 0 / .35), 0 24px 48px -16px rgb(0 0 0 / .78);
@@ -53,7 +50,7 @@ main a:not(.btn):not(.tile):not(.badge) { color: var(--accent); text-underline-o
 main a:not(.btn):not(.tile):not(.badge):hover { text-decoration-thickness: 2px; }
 
 /* Header: the shared Open-site shell (OpenKart's base.css) */
-.top { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--paper) 94%, transparent); border-bottom: 1px solid var(--line);
+.top { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--raised) 94%, transparent); border-bottom: 1px solid var(--line);
   -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px); }
 .top .wrap { display: flex; align-items: center; gap: 12px; min-height: 64px; flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-ui); font-weight: 800; font-size: 1.15rem; color: var(--ink); text-decoration: none; border-radius: 999px; }
@@ -70,7 +67,7 @@ main a:not(.btn):not(.tile):not(.badge):hover { text-decoration-thickness: 2px; 
   font-family: var(--font-ui); font-weight: 800; font-size: .95rem; text-transform: uppercase; color: #fff; text-decoration: none;
   background: var(--accent); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--line-2); }
 .avatar-btn:hover { box-shadow: 0 0 0 2px var(--paper), 0 0 0 5px var(--cursor); }
-@media (prefers-color-scheme: dark) { .avatar-btn { color: #15172e; } }
+@media (prefers-color-scheme: dark) { .avatar-btn { color: #0b1c29; } }
 
 /* Controls */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .5rem 1.2rem; border-radius: 999px;
@@ -79,7 +76,7 @@ main a:not(.btn):not(.tile):not(.badge):hover { text-decoration-thickness: 2px; 
 .btn:hover { border-color: var(--cursor); box-shadow: 0 0 0 1px var(--cursor); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--cursor); }
-@media (prefers-color-scheme: dark) { .btn.primary { color: #15172e; } }
+@media (prefers-color-scheme: dark) { .btn.primary { color: #0b1c29; } }
 .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ink-2); }
 .btn.off { opacity: .4; cursor: not-allowed; box-shadow: none; }
 .btn.off:hover { border-color: var(--line-2); box-shadow: none; }
@@ -215,3 +212,58 @@ li.ps-holder { margin: 0; padding: 0; }
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
   background-position: calc(100% - 20px) 55%, calc(100% - 15px) 55%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
 .pillselect:focus, .pillselect:focus-visible { outline: none; border-color: var(--cursor); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cursor) 30%, transparent); }
+
+/* Relay companion header. The illustration occupies a separate column on wide screens. */
+.top { background: color-mix(in srgb, var(--raised) 94%, transparent); }
+.top .wrap { min-height: 4.5rem; }
+.top .brand, .site-foot .brand {
+  font: 800 1.25rem/1.2 system-ui, sans-serif;
+  letter-spacing: -.045em;
+  gap: .5rem;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.top .brand img { width: 2.25rem; height: 2.25rem; flex: none; }
+.relay-intro {
+  display: grid;
+  align-content: center;
+  min-height: clamp(13rem, 22vw, 17rem);
+  margin: 0 0 1.75rem;
+  padding: clamp(1.5rem, 4vw, 3.5rem) 42% clamp(1.5rem, 4vw, 3.5rem) clamp(1.5rem, 4vw, 3.5rem);
+  border-radius: clamp(1.25rem, 3vw, 2.25rem);
+  background: #e8ebf0 url("/static/relay.svg") no-repeat right center / 42% auto;
+}
+.relay-intro h1 {
+  font: 700 clamp(2.15rem, 4.8vw, 4.25rem)/1.06 system-ui, sans-serif;
+  letter-spacing: -.055em;
+  color: #142938;
+  margin: 0 0 .75rem;
+  overflow-wrap: anywhere;
+}
+.relay-intro p { margin: 0; color: #435968; max-width: 46ch; font-size: clamp(1rem, 1.35vw, 1.16rem); line-height: 1.55; }
+.relay-intro .eyebrow { color: #006e6a; font-size: .9rem; font-weight: 700; margin-bottom: .5rem; }
+@media (prefers-color-scheme: dark) {
+  .relay-intro { background-color: #142938; }
+  .relay-intro h1 { color: #f5f7f9; }
+  .relay-intro p { color: #cbd5e1; }
+  .relay-intro .eyebrow { color: #53d3c4; }
+}
+@media (max-width: 45.99rem) {
+  .top .wrap { min-height: 3.875rem; }
+  .top .brand { font-size: 1.05rem; }
+  .top .brand img { width: 2rem; height: 2rem; }
+  .relay-intro {
+    padding: 1.25rem 1.25rem 8.25rem;
+    background-size: auto 7.5rem;
+    background-position: center bottom;
+    margin-bottom: 1.25rem;
+  }
+  .relay-intro h1 { font-size: clamp(1.75rem, 8vw, 2.5rem); }
+}
+@media (max-width: 54rem) {
+  .top .wrap { gap: .375rem; }
+  .top .navlinks { order: 1; margin: 0; }
+  .top .navlinks a { padding-inline: .625rem; min-height: 2.5rem; }
+  .top .search { order: 2; min-width: 0; max-width: none; }
+  .top .who { margin-left: auto; }
+}

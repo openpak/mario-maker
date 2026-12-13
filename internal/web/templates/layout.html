@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#e9ecf0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#24272d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1c29" media="(prefers-color-scheme: dark)">
 <title>{{.Title}} · OpenMaker</title>
 <meta name="description" content="{{.Desc}}">
 {{if .NoIndex}}<meta name="robots" content="noindex, follow">
@@ -18,9 +18,9 @@
 {{if .OGImage}}<meta property="og:image" content="{{.OGImage}}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{{.OGImage}}">{{else}}<meta name="twitter:card" content="summary">{{end}}
-<link rel="icon" href="/static/openmaker.svg" type="image/svg+xml">
-<link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="icon" href="/static/openmaker.svg?v={{.Asset}}" type="image/svg+xml">
+<link rel="icon" href="/static/favicon-32.png?v={{.Asset}}" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v={{.Asset}}">
 <link rel="stylesheet" href="/static/site.css?v={{.Asset}}">
 <script src="/static/pillselect.js?v={{.Asset}}" defer></script>
 </head>
@@ -28,7 +28,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a href="/" class="brand"><img src="/static/openmaker.svg" alt="" width="32" height="32">OpenMaker</a>
+    <a href="/" class="brand"><img src="/static/openmaker.svg?v={{.Asset}}" alt="" width="32" height="32">OpenMaker</a>
     <nav aria-label="Main" class="navlinks">
       <a href="/" {{if eq .Path "/"}}aria-current="page"{{end}}>Home</a>
       <a href="/browse" {{if eq .Path "/browse"}}aria-current="page"{{end}}>Browse</a>
@@ -51,7 +51,7 @@
 {{$op := or .WebsiteURL "https://openpak.org"}}<footer class="site-foot">
   <div class="wrap">
     <div>
-      <a href="/" class="brand"><img src="/static/openmaker.svg" alt="" width="28" height="28">OpenMaker</a>
+      <a href="/" class="brand"><img src="/static/openmaker.svg?v={{.Asset}}" alt="" width="28" height="28">OpenMaker</a>
       <p class="muted" style="max-width:24rem;font-size:.9rem;margin-top:.75rem">An open network for the consoles you already own. OpenMaker is OpenPak's own course site for Super Mario Maker on Wii U and Super Mario Maker 2 on Switch.</p>
       <p class="muted" style="max-width:24rem;font-size:.86rem">An unofficial fan site, not affiliated with or endorsed by Nintendo. Super Mario Maker 2 maker codes shown here are OpenPak's own, not Nintendo's.</p>
     </div>
