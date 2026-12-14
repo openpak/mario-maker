@@ -2,6 +2,7 @@ package web_test
 
 import (
 	"context"
+	"html"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -221,5 +222,31 @@ func TestSignInDisplay(t *testing.T) {
 	}
 	if code, _, _ := get(h2, "/auth/login"); code != 404 {
 		t.Errorf("/auth/login while disabled: %d", code)
+	}
+}
+
+func TestBrowseFilters(t *testing.T) {
+	st := testutil.DB(t)
+	var courses []model.Course
+	for i := range 25 {
+		courses = append(courses, model.Course{Game: "smm2", ID: "level" + string(rune('A'+i)), Style: "Super Mario World", Theme: "Airship", Difficulty: "Easy", Name: "Sky"})
+	}
+	courses = append(courses, model.Course{Game: "smm2", ID: "land", Style: "Super Mario World", Theme: "Ground", Difficulty: "Expert", Name: "Sky"})
+	if err := st.UpsertCourses(context.Background(), courses); err != nil {
+		t.Fatal(err)
+	}
+	h := newServer(t, st, nil, nil, "")
+	path := "/browse?game=smm2&q=sky&style=Super+Mario+World&theme=Airship&difficulty=Easy"
+	code, body, _ := get(h, path)
+	body = html.UnescapeString(body)
+	for _, want := range []string{"25 courses", `value="Airship" selected`, `value="Easy" selected`, `difficulty=Easy&game=smm2&page=2&q=sky&style=Super+Mario+World&theme=Airship`} {
+		if code != 200 || !strings.Contains(body, want) {
+			t.Errorf("status %d missing %q", code, want)
+		}
+	}
+	for _, param := range []string{"theme=Airship&difficulty=Expert", "game=smm1&style=Super+Mario+World"} {
+		if code, body, _ := get(h, "/browse?"+param); code != 200 || !strings.Contains(body, "No courses match these filters") {
+			t.Errorf("expected empty result for %q", param)
+		}
 	}
 }

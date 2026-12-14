@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -304,12 +305,14 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 }
 
 type browseData struct {
-	Q, Sort, Game    string
-	Courses          []model.Course
-	Total            int
-	Page, Pages      int
-	PrevURL, NextURL string
-	Counts           map[string]int
+	store.FilterChoices
+	Style, Theme, Difficulty string
+	Q, Sort, Game            string
+	Courses                  []model.Course
+	Total                    int
+	Page, Pages              int
+	PrevURL, NextURL         string
+	Counts                   map[string]int
 }
 
 func pageURL(base string, q url.Values, page int) string {
@@ -337,14 +340,28 @@ func (s *Server) browse(w http.ResponseWriter, r *http.Request) {
 	sortKey, game := store.NormSort(qs.Get("sort")), gameParam(r)
 	pg, _ := strconv.Atoi(qs.Get("page"))
 	pg = max(pg, 1)
-	cs, total, err := s.cfg.Store.Search(r.Context(), store.Query{Game: game, Text: q, Sort: sortKey, Limit: pageSize, Offset: (pg - 1) * pageSize})
+	choices, err := s.cfg.Store.FilterChoices(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	keep := url.Values{}
+	filter := func(key string, options []string) string {
+		value := qs.Get(key)
+		if !slices.Contains(options, value) {
+			return ""
+		}
+		keep.Set(key, value)
+		return value
+	}
+	style, theme, difficulty := filter("style", choices.Styles), filter("theme", choices.Themes), filter("difficulty", choices.Difficulties)
+	cs, total, err := s.cfg.Store.Search(r.Context(), store.Query{Style: style, Theme: theme, Difficulty: difficulty, Game: game, Text: q, Sort: sortKey, Limit: pageSize, Offset: (pg - 1) * pageSize})
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
 	pages := max((total+pageSize-1)/pageSize, 1)
-	d := browseData{Q: q, Sort: sortKey, Game: game, Courses: cs, Total: total, Page: pg, Pages: pages}
-	keep := url.Values{}
+	d := browseData{FilterChoices: choices, Style: style, Theme: theme, Difficulty: difficulty, Q: q, Sort: sortKey, Game: game, Courses: cs, Total: total, Page: pg, Pages: pages}
 	if q != "" {
 		keep.Set("q", q)
 	}

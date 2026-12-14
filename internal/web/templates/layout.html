@@ -36,7 +36,7 @@
     </nav>
     {{$h := hasPrefix .Path "/history"}}{{if not (noSearch .Path)}}<form class="search" action="{{if $h}}/history{{else}}/browse{{end}}" method="get" role="search">
       <label class="sr" for="hq">Search {{if $h}}the archive{{else}}courses{{end}}</label>
-      <input id="hq" class="field" type="search" name="q" placeholder="{{if $h}}Course, maker or course code{{else}}Name, tag or course ID{{end}}" maxlength="100">
+      <input id="hq" class="field" type="search" name="q" placeholder="{{if $h}}Course, maker or course code{{else}}Course, maker, tag or ID{{end}}" maxlength="100">
     </form>{{end}}
     {{if .AuthOn}}<div class="who">
       {{if .User}}<a class="btn ghost" href="/auth/logout">Sign out</a>

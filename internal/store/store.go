@@ -269,14 +269,32 @@ FROM courses WHERE game=$1 AND maker_id=$2 AND deleted_at IS NULL`, game, id).Sc
 	return m, nil
 }
 
+// FilterChoices contains the available labels for the browse form.
+type FilterChoices struct {
+	Styles, Themes, Difficulties []string
+}
+
+// FilterChoices lists labels from published courses only. Use both games
+// so changing the game selector never silently clears another filter.
+func (s *Store) FilterChoices(ctx context.Context) (FilterChoices, error) {
+	var out FilterChoices
+	err := s.pool.QueryRow(ctx, `SELECT
+ array_agg(DISTINCT style ORDER BY style) FILTER (WHERE style<>''),
+ array_agg(DISTINCT theme ORDER BY theme) FILTER (WHERE theme<>''),
+ array_agg(DISTINCT difficulty ORDER BY difficulty) FILTER (WHERE difficulty<>'')
+ FROM courses WHERE deleted_at IS NULL`).Scan(&out.Styles, &out.Themes, &out.Difficulties)
+	return out, err
+}
+
 // Query selects courses for the shelves and /browse.
 type Query struct {
-	Game   string // "" for both games
-	Text   string
-	Maker  string
-	Sort   string // newest | stars | plays
-	Limit  int
-	Offset int
+	Style, Theme, Difficulty string
+	Game                     string // "" for both games
+	Text                     string
+	Maker                    string
+	Sort                     string // newest | stars | plays
+	Limit                    int
+	Offset                   int
 }
 
 // Sorts lists the accepted sort keys.
@@ -314,6 +332,15 @@ func (s *Store) Search(ctx context.Context, q Query) ([]model.Course, int, error
 	}
 	if q.Maker != "" {
 		where = append(where, "maker_id="+arg(q.Maker))
+	}
+	if q.Style != "" {
+		where = append(where, "style="+arg(q.Style))
+	}
+	if q.Theme != "" {
+		where = append(where, "theme="+arg(q.Theme))
+	}
+	if q.Difficulty != "" {
+		where = append(where, "difficulty="+arg(q.Difficulty))
 	}
 	if t := strings.TrimSpace(q.Text); t != "" {
 		// Keep the full-text query intact. Compare both forms of pasted

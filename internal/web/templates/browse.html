@@ -2,16 +2,26 @@
 <div class="page-head"><h1>Browse courses</h1></div>
 {{with .Data}}
 <form class="filters card" action="/browse" method="get">
-  <div><label for="q">Search</label><input id="q" class="field" type="search" name="q" value="{{.Q}}" placeholder="Name, tag or course ID" maxlength="100"></div>
+  <div><label for="q">Search</label><input id="q" class="field" type="search" name="q" value="{{.Q}}" placeholder="Course, maker, tag or ID" maxlength="100"></div>
   <div><label for="game">Game</label><select id="game" class="field" name="game">
     <option value="" {{if eq .Game ""}}selected{{end}}>Both games</option>
     <option value="smm1" {{if eq .Game "smm1"}}selected{{end}}>{{gameName "smm1"}}</option>
     <option value="smm2" {{if eq .Game "smm2"}}selected{{end}}>{{gameName "smm2"}}</option></select></div>
+  <div><label for="style">Style</label><select id="style" class="field" name="style">
+    <option value="">All styles</option>
+    {{$style := .Style}}{{range .Styles}}<option value="{{.}}" {{if eq . $style}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+  <div><label for="theme">Theme</label><select id="theme" class="field" name="theme">
+    <option value="">All themes</option>
+    {{$theme := .Theme}}{{range .Themes}}<option value="{{.}}" {{if eq . $theme}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+  <div><label for="difficulty">Difficulty</label><select id="difficulty" class="field" name="difficulty">
+    <option value="">All difficulties</option>
+    {{$difficulty := .Difficulty}}{{range .Difficulties}}<option value="{{.}}" {{if eq . $difficulty}}selected{{end}}>{{.}}</option>{{end}}</select></div>
   <div><label for="sort">Sort by</label><select id="sort" class="field" name="sort">
     <option value="newest" {{if eq .Sort "newest"}}selected{{end}}>Newest</option>
     <option value="stars" {{if eq .Sort "stars"}}selected{{end}}>Most stars</option>
     <option value="plays" {{if eq .Sort "plays"}}selected{{end}}>Most plays</option></select></div>
   <button type="submit" class="btn primary">Search</button>
+  <a class="btn" href="/browse">Clear filters</a>
 </form>
 <p class="hint" role="status">{{num .Total}} course{{if ne .Total 1}}s{{end}}{{if .Q}} matching “{{.Q}}”{{end}}</p>
 {{if .Courses}}
@@ -23,7 +33,8 @@
 </nav>
 {{else}}
 <div class="notice">
-  {{if .Q}}<p>No course matches “{{.Q}}”. Try fewer words, or paste a full course ID.</p>
+  {{if or .Style .Theme .Difficulty}}<p>No courses match these filters. <a href="/browse">Show all courses</a>.</p>
+  {{else if .Q}}<p>No course matches “{{.Q}}”. Try fewer words, or paste a full course ID.</p>
   {{else}}<p>No courses to show yet. Upload one from the game and it appears here within a minute.</p>{{end}}
 </div>
 {{end}}
