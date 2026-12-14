@@ -46,6 +46,29 @@ CREATE INDEX IF NOT EXISTS courses_created_idx ON courses (created DESC NULLS LA
 CREATE INDEX IF NOT EXISTS courses_stars_idx ON courses (stars DESC) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS courses_plays_idx ON courses (plays DESC) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS courses_maker_idx ON courses (game, maker_id) WHERE deleted_at IS NULL;
+-- Only deltas seen on update are activity. Never count an imported lifetime total.
+CREATE TABLE IF NOT EXISTS daily_plays (
+  game text NOT NULL, course_id text NOT NULL, day date NOT NULL,
+  gain bigint NOT NULL CHECK (gain > 0),
+  PRIMARY KEY (game, course_id, day),
+  FOREIGN KEY (game, course_id) REFERENCES courses(game, course_id) ON DELETE CASCADE
+);
+CREATE OR REPLACE FUNCTION record_play_change() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE today date := (now() AT TIME ZONE 'UTC')::date;
+BEGIN
+  IF NEW.plays < OLD.plays OR NEW.deleted_at IS NOT NULL OR OLD.deleted_at IS NOT NULL THEN
+    DELETE FROM daily_plays WHERE game=NEW.game AND course_id=NEW.course_id;
+  ELSIF NEW.plays > OLD.plays THEN
+    DELETE FROM daily_plays WHERE game=NEW.game AND course_id=NEW.course_id AND day < today-6;
+    INSERT INTO daily_plays VALUES (NEW.game,NEW.course_id,today,NEW.plays::bigint-OLD.plays)
+    ON CONFLICT (game,course_id,day) DO UPDATE SET gain=daily_plays.gain+EXCLUDED.gain;
+  END IF;
+  RETURN NULL;
+END $$;
+DROP TRIGGER IF EXISTS course_activity ON courses;
+CREATE TRIGGER course_activity AFTER UPDATE OF plays, deleted_at ON courses FOR EACH ROW
+WHEN (OLD.plays IS DISTINCT FROM NEW.plays OR OLD.deleted_at IS DISTINCT FROM NEW.deleted_at)
+EXECUTE FUNCTION record_play_change();
 CREATE TABLE IF NOT EXISTS favourites (
   account_id text NOT NULL CHECK (account_id <> ''),
   game text NOT NULL,
@@ -300,13 +323,13 @@ type Query struct {
 	Game                     string // "" for both games
 	Text                     string
 	Maker                    string
-	Sort                     string // newest | stars | plays
+	Sort                     string // newest | stars | plays | weekly | trending
 	Limit                    int
 	Offset                   int
 }
 
 // Sorts lists the accepted sort keys.
-var Sorts = []string{"newest", "stars", "plays"}
+var Sorts = []string{"newest", "stars", "plays", "weekly", "trending"}
 
 // NormSort maps unknown sorts to newest.
 func NormSort(s string) string {
@@ -383,13 +406,24 @@ func (s *Store) Search(ctx context.Context, q Query) ([]model.Course, int, error
 		}
 		where = append(where, "("+strings.Join(matches, " OR ")+")")
 	}
+	from := "courses"
+	switch q.Sort {
+	case "weekly":
+		where = append(where, "created BETWEEN now() - interval '168 hours' AND now()")
+	case "trending":
+		from += ` JOIN (SELECT game, course_id, sum(gain) AS recent FROM daily_plays
+			WHERE day BETWEEN (now() AT TIME ZONE 'UTC')::date-6 AND (now() AT TIME ZONE 'UTC')::date
+			GROUP BY game, course_id) AS activity USING (game, course_id)`
+	}
 	w := strings.Join(where, " AND ")
 	var total int
-	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM courses WHERE `+w, args...).Scan(&total); err != nil {
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM `+from+` WHERE `+w, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	order := "created DESC NULLS LAST"
 	switch q.Sort {
+	case "trending":
+		order = "recent DESC, created DESC NULLS LAST"
 	case "stars":
 		order = "stars DESC, created DESC NULLS LAST"
 	case "plays":
@@ -399,8 +433,8 @@ func (s *Store) Search(ctx context.Context, q Query) ([]model.Course, int, error
 	if limit <= 0 || limit > 200 {
 		limit = 24
 	}
-	sql := fmt.Sprintf(`SELECT %s FROM courses WHERE %s ORDER BY %s, game, course_id LIMIT %s OFFSET %s`,
-		courseCols, w, order, arg(limit), arg(max(q.Offset, 0)))
+	sql := fmt.Sprintf(`SELECT %s FROM %s WHERE %s ORDER BY %s, game, course_id LIMIT %s OFFSET %s`,
+		courseCols, from, w, order, arg(limit), arg(max(q.Offset, 0)))
 	rows, err := s.pool.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, 0, err

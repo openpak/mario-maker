@@ -24,6 +24,7 @@ import (
 	"github.com/openpak/mario-maker/internal/link"
 	"github.com/openpak/mario-maker/internal/model"
 	"github.com/openpak/mario-maker/internal/store"
+	"github.com/openpak/mario-maker/internal/syncer"
 	"github.com/openpak/mario-maker/internal/upstream"
 )
 
@@ -57,7 +58,7 @@ type Config struct {
 	CacheDir      string
 	CacheMB       int
 	Log           *slog.Logger
-	SyncStatus    func() any // shown by /healthz
+	SyncStatus    func() []syncer.Status // shown by /healthz
 }
 
 // Server is the HTTP handler set.
@@ -182,6 +183,7 @@ func cacheFor(h http.Handler, v string) http.Handler {
 
 // page is the data every template gets.
 type page struct {
+	Delayed    []string
 	Title      string
 	Desc       string
 	Path       string
@@ -210,6 +212,17 @@ func (s *Server) base(r *http.Request) string {
 
 func (s *Server) render(w http.ResponseWriter, r *http.Request, name string, status int, p page) {
 	p.Asset, p.Path = s.asset, r.URL.Path
+	if s.cfg.SyncStatus != nil && (name == "home" || name == "browse" || name == "course" || name == "maker" || name == "library") {
+		game := r.PathValue("game")
+		if name == "browse" || name == "home" {
+			game = gameParam(r)
+		}
+		for _, feed := range s.cfg.SyncStatus() {
+			if feed.Stale && (game == "" || game == feed.Game) {
+				p.Delayed = append(p.Delayed, feed.Game)
+			}
+		}
+	}
 	p.AuthOn = s.cfg.Auth != nil
 	p.User = s.cfg.Auth.User(r)
 	p.WebsiteURL = strings.TrimRight(s.cfg.WebsiteURL, "/")
@@ -260,6 +273,7 @@ func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.cfg.SyncStatus != nil {
 		out["sync"] = s.cfg.SyncStatus()
+		w.Header().Set("Cache-Control", "no-store")
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -300,11 +314,14 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 			d.Total += counts[g]
 		}
 	}
-	for _, sh := range []struct{ title, sort string }{{"Newest", "newest"}, {"Most starred", "stars"}, {"Most played", "plays"}} {
+	for _, sh := range []struct{ title, sort string }{{"Newest", "newest"}, {"Trending", "trending"}, {"Most starred", "stars"}, {"Most played", "plays"}} {
 		cs, _, err := s.cfg.Store.Search(r.Context(), store.Query{Game: game, Sort: sh.sort, Limit: shelfSize})
 		if err != nil {
 			s.fail(w, r, err)
 			return
+		}
+		if sh.sort == "trending" && len(cs) == 0 {
+			continue
 		}
 		d.Shelves = append(d.Shelves, shelf{Title: sh.title, Sort: sh.sort, Courses: cs})
 	}

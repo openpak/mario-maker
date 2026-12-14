@@ -18,11 +18,15 @@
     {{$difficulty := .Difficulty}}{{range .Difficulties}}<option value="{{.}}" {{if eq . $difficulty}}selected{{end}}>{{.}}</option>{{end}}</select></div>
   <div><label for="sort">Sort by</label><select id="sort" class="field" name="sort">
     <option value="newest" {{if eq .Sort "newest"}}selected{{end}}>Newest</option>
+    <option value="weekly" {{if eq .Sort "weekly"}}selected{{end}}>New this week</option>
+    <option value="trending" {{if eq .Sort "trending"}}selected{{end}}>Trending</option>
     <option value="stars" {{if eq .Sort "stars"}}selected{{end}}>Most stars</option>
     <option value="plays" {{if eq .Sort "plays"}}selected{{end}}>Most plays</option></select></div>
   <button type="submit" class="btn primary">Search</button>
   <a class="btn" href="/browse">Clear filters</a>
 </form>
+{{if eq .Sort "weekly"}}<p class="hint">Courses uploaded in the past seven days, newest first.</p>{{end}}
+{{if eq .Sort "trending"}}<p class="hint">Ranked by new plays observed today and the previous six days (UTC). Course cards show lifetime totals.</p>{{end}}
 <p class="hint" role="status">{{num .Total}} course{{if ne .Total 1}}s{{end}}{{if .Q}} matching “{{.Q}}”{{end}}</p>
 {{if .Courses}}
 <ul class="grid">{{range .Courses}}{{template "card" .}}{{end}}</ul>
@@ -33,7 +37,9 @@
 </nav>
 {{else}}
 <div class="notice">
-  {{if or .Style .Theme .Difficulty}}<p>No courses match these filters. <a href="/browse">Show all courses</a>.</p>
+  {{if eq .Sort "trending"}}<p>No new plays recorded for matching courses this week. <a href="/browse">Browse all courses</a>.</p>
+  {{else if eq .Sort "weekly"}}<p>No matching uploads in the last seven days. <a href="/browse">Browse all courses</a>.</p>
+  {{else if or .Style .Theme .Difficulty}}<p>No courses match these filters. <a href="/browse">Show all courses</a>.</p>
   {{else if .Q}}<p>No course matches “{{.Q}}”. Try fewer words, or paste a full course ID.</p>
   {{else}}<p>No courses to show yet. Upload one from the game and it appears here within a minute.</p>{{end}}
 </div>

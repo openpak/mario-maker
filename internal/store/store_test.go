@@ -111,3 +111,48 @@ func TestMaker(t *testing.T) {
 		t.Fatalf("want not found, got %v", err)
 	}
 }
+
+func TestWeeklyAndTrending(t *testing.T) {
+	st := testutil.DB(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+	a := model.Course{Game: "smm2", ID: "ABC-DEF-GH1", Created: now.Add(-time.Hour), Plays: 100, Style: "SMB"}
+	b := model.Course{Game: "smm2", ID: "ABC-DEF-GH2", Created: now.Add(-169 * time.Hour), Plays: 1}
+	save := func() {
+		t.Helper()
+		if err := st.UpsertCourses(ctx, []model.Course{a, b}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(q store.Query, total int, first string) {
+		t.Helper()
+		got, n, err := st.Search(ctx, q)
+		if err != nil || n != total || (first != "" && (len(got) == 0 || got[0].ID != first)) || (first == "" && len(got) != 0) {
+			t.Fatalf("%+v: %v total=%d err=%v", q, got, n, err)
+		}
+	}
+	save()
+	check(store.Query{Sort: "weekly"}, 1, a.ID)
+	trend := store.Query{Sort: "trending"}
+	check(trend, 0, "")
+	a.Plays++
+	b.Plays += 3
+	save()
+	save()
+	check(trend, 2, b.ID)
+	check(store.Query{Sort: "trending", Limit: 1, Offset: 1}, 2, a.ID)
+	check(store.Query{Sort: "trending", Style: "SMB"}, 1, a.ID)
+	a.Plays += 3
+	save()
+	check(trend, 2, a.ID)
+	a.Plays = 0
+	save()
+	check(trend, 1, b.ID)
+	if err := st.SoftDelete(ctx, b.Game, b.ID); err != nil {
+		t.Fatal(err)
+	}
+	check(trend, 0, "")
+	b.Plays += 10
+	save()
+	check(trend, 0, "")
+}

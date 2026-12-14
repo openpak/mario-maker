@@ -27,7 +27,15 @@ upstream and shows empty states; it retries the database for about a minute at s
 ## Health
 
 `GET /healthz` answers 200 with `{"ok":true,"sync":[{"game":"smm1","last_ok":"...","last_full":"..."}]}`,
-or 503 when Postgres is unreachable. A failing sync does not fail health; it shows as `last_error`.
+or 503 when Postgres is unreachable. Database liveness and feed freshness are separate. Check each configured game for
+`stale: true` on startup, after a failed attempt, or when the last successful sync is older
+than twice the configured interval plus 30 seconds or more than 10 seconds in the future.
+Failures return a generic `last_error`. Check the service log for details. Players see an
+update warning on affected catalogue pages.
+
+The schema owner needs permission to create the daily play table, trigger and function.
+No backfill or new environment variables are required. The previous application can run
+against the additive schema. Keep the table in place during rollback to preserve history.
 
 ## Local run
 
@@ -88,3 +96,10 @@ survives catalogue sync and is separate from deletion by the maker. Restoring a 
 cannot restore a deleted upload. History takedowns still use the separate archive queue.
 Before rolling back to a build without moderation support, check for active holds.
 Older builds ignore the hidden flag.
+
+## Switch Library
+
+Deploy the Switch title service with the linked-makers endpoint first. Configure
+its account core connection and the existing shared read API key. OpenMaker uses
+the same Switch API URL and key as course sync. If the title service is rolled
+back, Library still loads favourites and shows a Switch link warning.

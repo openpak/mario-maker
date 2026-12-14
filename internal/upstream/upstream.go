@@ -3,6 +3,7 @@
 package upstream
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -194,4 +195,38 @@ func (c *Client) Makers(ctx context.Context, limit, offset int) ([]model.Maker, 
 		}
 	}
 	return out, body.Total, nil
+}
+
+// LinkedMakers resolves only the server-side session account. Never forward the
+// internal key or account body through redirects or cache it between sessions.
+func (c *Client) LinkedMakers(ctx context.Context, account string) ([]string, error) {
+	if c.Game != model.SMM2 || c.Key == "" || account == "" {
+		return nil, errors.New("Switch links unavailable")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	body, err := json.Marshal(map[string]string{"account_id": account})
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.Base+"/v1/linked-makers", bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("X-Internal-Key", c.Key)
+	req.Header.Set("Content-Type", "application/json")
+	client := *c.HTTP
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	var out struct {
+		Makers []string `json:"makers"`
+	}
+	if resp.StatusCode != 200 || json.NewDecoder(io.LimitReader(resp.Body, 8192)).Decode(&out) != nil || out.Makers == nil {
+		return nil, errors.New("Switch links unavailable")
+	}
+	return out.Makers, nil
 }

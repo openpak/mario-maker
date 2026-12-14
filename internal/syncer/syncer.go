@@ -27,7 +27,14 @@ type Status struct {
 	Game      string    `json:"game"`
 	LastOK    time.Time `json:"last_ok,omitzero"`
 	LastFull  time.Time `json:"last_full,omitzero"`
+	Stale     bool      `json:"stale"`
 	LastError string    `json:"last_error,omitempty"`
+}
+
+// Delayed flags failed, missing or overdue feeds independently of DB liveness.
+func (st Status) Delayed(now time.Time, interval time.Duration) bool {
+	age := now.Sub(st.LastOK)
+	return st.LastError != "" || st.LastOK.IsZero() || age < -10*time.Second || age > 2*interval+30*time.Second
 }
 
 // Syncer runs the periodic copy.
@@ -49,9 +56,12 @@ func (s *Syncer) Statuses() []Status {
 	defer s.mu.Unlock()
 	var out []Status
 	for _, c := range s.Clients {
+		row := Status{Game: c.Game}
 		if st := s.status[c.Game]; st != nil {
-			out = append(out, *st)
+			row = *st
 		}
+		row.Stale = row.Delayed(time.Now(), s.Interval)
+		out = append(out, row)
 	}
 	return out
 }
@@ -97,7 +107,7 @@ func (s *Syncer) Once(ctx context.Context) {
 
 		s.mu.Lock()
 		if err != nil {
-			st.LastError = err.Error()
+			st.LastError = "sync failed" // Keep upstream URLs and storage errors out of public health.
 			s.Log.Warn("sync failed", "game", c.Game, "err", err)
 		} else {
 			st.LastError, st.LastOK = "", time.Now()

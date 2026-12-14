@@ -21,15 +21,26 @@ One Go binary (`cmd/mario-maker`), standard library plus `pgx/v5`.
   from the website's design tokens, and the self-hosted M PLUS Rounded 1c fonts, OFL).
 - `internal/auth`: openpak.org single sign-on and the site's session.
 
-Pages: `/` (shelves; `?game=smm1|smm2` for the tabs), `/browse` (`q`, `game`, `sort`, `page`),
-`/course/{game}/{id}`, `/maker/{game}/{id}`, `/thumb/{game}/{id}.jpg`, `/healthz`.
+Pages: `/` (shelves; `?game=smm1|smm2` for the tabs), `/browse` (`q`, `game`, `style`, `theme`, `difficulty`, `sort`, `page`),
+`/course/{game}/{id}`, `/maker/{game}/{id}`, `/preview/{game}/{id}`, `/healthz`.
+
+## Recent activity
+
+Weekly results use upload timestamps in the last 168 hours. Trending sums positive play
+counter changes seen on the current UTC date and the preceding six dates. A PostgreSQL
+trigger records deltas in the same transaction as the course update. It retains at most
+seven daily rows per course under normal clock progression, pruning older rows on the
+next increase. Initial imports, repeated snapshots and restored listings add no plays.
+Deletion or a falling counter clears the baseline history. Delayed changes count when
+observed. Neither page views nor favourites contribute. Ties use upload time, game and ID.
+The site cannot infer plays missing from the upstream feeds.
 
 ## Thumbnails
 
-`/thumb` serves only courses the database lists with `has_thumbnail`. The first request fetches
+`/preview` and legacy `/thumb` links serve only courses the database lists with `has_thumbnail`. The first request fetches
 the JPEG from the title, then it lives in a bounded in-memory LRU (`MARIO_MAKER_THUMB_CACHE_MB`)
 and, when `MARIO_MAKER_CACHE_DIR` is set, on disk. The cache key includes the course's `updated`
-time, so a changed course refetches. Responses carry an ETag and a one-hour public cache header.
+time, so a changed course refetches. Responses carry an ETag and require private revalidation. Visibility is checked before returning cached bytes or a 304.
 
 ## Sign-in
 

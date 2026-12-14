@@ -138,7 +138,7 @@ func run(log *slog.Logger) error {
 		WebsiteURL:    os.Getenv("MARIO_MAKER_WEBSITE_URL"),
 		TakedownEmail: os.Getenv("MARIO_MAKER_TAKEDOWN_EMAIL"), AdminKey: os.Getenv("MARIO_MAKER_ADMIN_KEY"),
 		CacheDir: os.Getenv("MARIO_MAKER_CACHE_DIR"), CacheMB: mb, Log: log,
-		SyncStatus: func() any { return sy.Statuses() },
+		SyncStatus: sy.Statuses,
 	})
 	if err != nil {
 		return err

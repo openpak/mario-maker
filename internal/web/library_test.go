@@ -2,6 +2,7 @@ package web_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,6 +14,7 @@ import (
 	"github.com/openpak/mario-maker/internal/link"
 	"github.com/openpak/mario-maker/internal/model"
 	"github.com/openpak/mario-maker/internal/testutil"
+	"github.com/openpak/mario-maker/internal/upstream"
 	"github.com/openpak/mario-maker/internal/web"
 )
 
@@ -20,7 +22,7 @@ func TestPrivateLibrary(t *testing.T) {
 	ctx := context.Background()
 	st := testutil.DB(t)
 	populate(t, st)
-	if err := st.UpsertMakers(ctx, []model.Maker{{Game: "smm1", ID: "42", Name: "Maker"}}); err != nil {
+	if err := st.UpsertMakers(ctx, []model.Maker{{Game: "smm1", ID: "42", Name: "Maker"}, {Game: "smm2", ID: "ABC123456", Name: "Switch Maker"}}); err != nil {
 		t.Fatal(err)
 	}
 	links := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -31,10 +33,25 @@ func TestPrivateLibrary(t *testing.T) {
 		http.NotFound(w, r)
 	}))
 	defer links.Close()
+	nx := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Account string `json:"account_id"`
+		}
+		if r.Method != "POST" || r.URL.RequestURI() != "/v1/linked-makers" || r.Header.Get("X-Internal-Key") != "switch-key" || json.NewDecoder(r.Body).Decode(&req) != nil {
+			http.Error(w, "invalid", 400)
+			return
+		}
+		if req.Account == "a1" {
+			w.Write([]byte(`{"makers":["ABC123456","DEF456789"]}`))
+			return
+		}
+		http.Error(w, "unavailable", 503)
+	}))
+	defer nx.Close()
 	au := auth.New(auth.Config{PublicURL: "https://maker.test", InternalURL: "http://unused.test", Secret: "s", SessionKey: strings.Repeat("x", 32)})
 	a := au.SessionCookie(auth.User{ID: "a1", DisplayName: "A"}).String()
 	b := au.SessionCookie(auth.User{ID: "b2", DisplayName: "B"}).String()
-	srv, err := web.New(web.Config{Store: st, Auth: au, Link: link.New(links.URL, "key"), SessionCookie: auth.CookieName})
+	srv, err := web.New(web.Config{Store: st, Auth: au, Upstream: map[string]*upstream.Client{"smm2": upstream.New("smm2", nx.URL, "switch-key")}, Link: link.New(links.URL, "key"), SessionCookie: auth.CookieName})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,6 +83,9 @@ func TestPrivateLibrary(t *testing.T) {
 	check := func(cookie string, want bool) {
 		t.Helper()
 		code, body, hdr := get(h, "/library?account_id=a1", "Cookie", cookie)
+		if strings.Contains(body, "/maker/smm2/ABC123456") != (cookie == a) || strings.Contains(body, "DEF456789") || strings.Contains(body, "Switch maker links are temporarily unavailable") != (cookie == b) {
+			t.Fatal("Switch link isolation or fallback")
+		}
 		if code != 200 || hdr.Get("Cache-Control") != "private, no-store" || strings.Contains(body, course) != want || strings.Contains(body, "/maker/smm1/42") != (cookie == a) {
 			t.Fatalf("library isolation %d want=%v", code, want)
 		}

@@ -95,3 +95,21 @@ func TestSyncUpstreamDownKeepsData(t *testing.T) {
 		t.Fatal("error not recorded")
 	}
 }
+
+func TestDelayed(t *testing.T) {
+	now := time.Now()
+	for _, tc := range []struct {
+		st      syncer.Status
+		delayed bool
+	}{
+		{syncer.Status{}, true},
+		{syncer.Status{LastOK: now.Add(-150 * time.Second)}, false},
+		{syncer.Status{LastOK: now.Add(-151 * time.Second)}, true},
+		{syncer.Status{LastOK: now.Add(11 * time.Second)}, true},
+		{syncer.Status{LastOK: now, LastError: "failed"}, true},
+	} {
+		if tc.st.Delayed(now, time.Minute) != tc.delayed {
+			t.Errorf("status %+v want delayed=%t", tc.st, tc.delayed)
+		}
+	}
+}

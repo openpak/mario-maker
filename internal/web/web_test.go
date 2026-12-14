@@ -14,6 +14,7 @@ import (
 	"github.com/openpak/mario-maker/internal/fakeupstream"
 	"github.com/openpak/mario-maker/internal/model"
 	"github.com/openpak/mario-maker/internal/store"
+	"github.com/openpak/mario-maker/internal/syncer"
 	"github.com/openpak/mario-maker/internal/testutil"
 	"github.com/openpak/mario-maker/internal/upstream"
 	"github.com/openpak/mario-maker/internal/web"
@@ -260,5 +261,42 @@ func TestBrowseFilters(t *testing.T) {
 		if code, body, _ := get(h, "/browse?"+param); code != 200 || !strings.Contains(body, "No courses match these filters") {
 			t.Errorf("expected empty result for %q", param)
 		}
+	}
+}
+
+func TestDiscoveryWindows(t *testing.T) {
+	st := testutil.DB(t)
+	populate(t, st)
+	h := newServer(t, st, nil, nil, "")
+	for _, key := range []string{"weekly", "trending"} {
+		code, body, _ := get(h, "/browse?game=smm2&sort="+key)
+		if code != 200 || !strings.Contains(body, `value="`+key+`" selected`) {
+			t.Fatalf("sort %s: %d", key, code)
+		}
+		if key == "trending" && !strings.Contains(body, "No new plays recorded") {
+			t.Fatal("missing empty trend explanation")
+		}
+	}
+}
+
+func TestDelayedFeedNotice(t *testing.T) {
+	st := testutil.DB(t)
+	populate(t, st)
+	s, err := web.New(web.Config{Store: st, Log: slog.New(slog.DiscardHandler), SyncStatus: func() []syncer.Status {
+		return []syncer.Status{{Game: "smm1", Stale: true}, {Game: "smm2"}}
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := s.Handler()
+	for path, want := range map[string]bool{"/": true, "/browse?game=smm1": true, "/browse?game=smm2": false, "/course/smm1/0123456789ABCDEF": true, "/history": false} {
+		code, body, _ := get(h, path)
+		if code != 200 || strings.Contains(body, "are delayed") != want {
+			t.Errorf("%s status=%d want warning=%t", path, code, want)
+		}
+	}
+	code, body, headers := get(h, "/healthz")
+	if code != 200 || !strings.Contains(body, `"stale":true`) || headers.Get("Cache-Control") != "no-store" {
+		t.Fatal(body)
 	}
 }

@@ -47,6 +47,7 @@
   </div>
 </header>
 <main id="main" class="wrap">
+  {{range .Delayed}}<p class="notice" role="status">Updates for {{gameName .}} are delayed. Courses and play counts may be out of date.</p>{{end}}
 {{template "content" .}}
 </main>
 {{$op := or .WebsiteURL "https://openpak.org"}}<footer class="site-foot">

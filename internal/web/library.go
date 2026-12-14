@@ -38,6 +38,8 @@ func (s *Server) favourite(w http.ResponseWriter, r *http.Request) {
 
 type libraryData struct {
 	Reviewer              bool
+	SwitchMakers          []model.Maker
+	SwitchFailed          bool
 	Courses               []model.Course
 	Prev, Next, Maker     string
 	Total                 int
@@ -80,6 +82,21 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 				d.Maker = id
 			} else if !errors.Is(err, store.ErrNotFound) {
 				d.LinkFailed = true
+			}
+		}
+	}
+	if cl := s.cfg.Upstream[model.SMM2]; cl != nil {
+		ids, err := cl.LinkedMakers(r.Context(), user.ID)
+		if err != nil {
+			d.SwitchFailed = true
+		} else {
+			for _, id := range ids {
+				m, err := s.cfg.Store.Maker(r.Context(), model.SMM2, id)
+				if err == nil {
+					d.SwitchMakers = append(d.SwitchMakers, m)
+				} else if !errors.Is(err, store.ErrNotFound) {
+					d.SwitchFailed = true
+				}
 			}
 		}
 	}

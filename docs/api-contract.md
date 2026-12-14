@@ -112,3 +112,13 @@ service yet: it belongs to the core account / nn-account link. `MARIO_MAKER_CSRF
 key of the bookmark form tokens (random per start otherwise); the tokens are tied to the session cookie.
 
 Whether the game's Bookmarks list reads this list is not known (the title's `OPENPAK.md`, "Bookmarks").
+
+## Signed-in Switch maker pages
+
+The site calls the Switch title service with `POST /v1/linked-makers`, the existing
+`X-Internal-Key` and JSON `{"account_id":"<signed-in account>"}`. The ID comes
+from the verified session. The response is `{"makers":["ABC123456"]}` or an empty
+array for an unlinked account. Only locally known maker pages are linked. The
+resolver checks active links every time Library opens. It never uses the maker
+name, a query parameter or a previously cached association to establish ownership.
+A failed lookup leaves favourites available and shows a temporary warning.
