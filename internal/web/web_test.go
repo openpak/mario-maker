@@ -105,7 +105,7 @@ func TestPagesPopulated(t *testing.T) {
 
 	code, body, _ = get(h, "/course/smm1/0123456789ABCDEF")
 	for _, want := range []string{"Sky &lt;Castle&gt;", `<code class="copy"`, "0123456789ABCDEF", "1,234", "/maker/smm1/M1", "speedrun", "Hard", "25.0%",
-		`og:image" content="https://courses.example/thumb/smm1/0123456789ABCDEF.jpg?v=`, `og:title`, `rel="canonical"`} {
+		`og:image" content="https://courses.example/preview/smm1/0123456789ABCDEF?v=`, `og:title`, `rel="canonical"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("course page missing %q", want)
 		}
@@ -173,6 +173,18 @@ func TestThumbProxy(t *testing.T) {
 	}
 	if _, n := f.Counters(); n != 1 {
 		t.Errorf("disk cache: %d upstream fetches, want 1", n)
+	}
+	const preview = "/preview/smm1/0123456789ABCDEF?v=1"
+	if code, _, headers := get(h2, preview); code != 200 || headers.Get("Cache-Control") != "private, no-cache, must-revalidate" || headers.Get("Cloudflare-CDN-Cache-Control") != "no-store" {
+		t.Fatalf("preview: %d %v", code, headers)
+	}
+	if err := st.SoftDelete(context.Background(), "smm1", "0123456789ABCDEF"); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{preview, "/thumb/smm1/0123456789ABCDEF.jpg"} {
+		if code, _, headers := get(h2, path, "If-None-Match", etag); code != 404 || !strings.Contains(headers.Get("Cache-Control"), "no-store") {
+			t.Fatalf("deleted thumbnail: %d %v", code, headers)
+		}
 	}
 	// Not proxied: unknown course, course flagged without thumbnail, game with no upstream, bad names, no suffix.
 	for _, p := range []string{"/thumb/smm1/NOPE.jpg", "/thumb/smm2/ABC-DEF-GH1.jpg", "/thumb/smm1/0123456789ABCDEF", "/thumb/smm1/..%2f..%2fx.jpg", "/thumb/xx/a.jpg"} {

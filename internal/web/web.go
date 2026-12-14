@@ -147,6 +147,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /course/{game}/{id}", s.course)
 	mux.HandleFunc("GET /maker/{game}/{id}", s.maker)
 	mux.HandleFunc("GET /thumb/{game}/{file}", s.thumb)
+	mux.HandleFunc("GET /preview/{game}/{id}", s.thumb)
 	s.bookmarkRoutes(mux)
 	mux.HandleFunc("GET /library", s.library)
 	mux.HandleFunc("POST /favourite/{game}/{id}", s.favourite)
@@ -475,14 +476,25 @@ func (s *Server) maker(w http.ResponseWriter, r *http.Request) {
 
 // thumbPath is the public thumbnail URL of a course; the query changes when the course does.
 func thumbPath(c model.Course) string {
-	return fmt.Sprintf("/thumb/%s/%s.jpg?v=%d", c.Game, url.PathEscape(c.ID), c.Updated.Unix())
+	return fmt.Sprintf("/preview/%s/%s?v=%d", c.Game, url.PathEscape(c.ID), c.Updated.Unix())
 }
 
 func (s *Server) thumb(w http.ResponseWriter, r *http.Request) {
 	game := r.PathValue("game")
-	id, ok := strings.CutSuffix(r.PathValue("file"), ".jpg")
+	// Shared caches must never bypass the visibility check, including on a 404.
+	w.Header().Set("Cloudflare-CDN-Cache-Control", "no-store")
+	w.Header().Set("Cache-Control", "private, no-store")
+	id := r.PathValue("id")
+	if id == "" {
+		// Keep old links working after the CDN's previous JPEG TTL expires.
+		id = strings.TrimSuffix(r.PathValue("file"), ".jpg")
+		if id == r.PathValue("file") {
+			http.NotFound(w, r)
+			return
+		}
+	}
 	cl := s.cfg.Upstream[game]
-	if !ok || !model.ValidGame(game) || !idRe.MatchString(id) || cl == nil {
+	if !model.ValidGame(game) || !idRe.MatchString(id) || cl == nil {
 		http.NotFound(w, r)
 		return
 	}
@@ -509,7 +521,7 @@ func (s *Server) thumb(w http.ResponseWriter, r *http.Request) {
 		s.thumbs.put(key, b, true)
 	}
 	w.Header().Set("Content-Type", "image/jpeg")
-	w.Header().Set("Cache-Control", "public, no-cache, must-revalidate")
+	w.Header().Set("Cache-Control", "private, no-cache, must-revalidate")
 	w.Header().Set("ETag", `"`+key+`"`)
 	if r.Header.Get("If-None-Match") == `"`+key+`"` {
 		w.WriteHeader(http.StatusNotModified)
