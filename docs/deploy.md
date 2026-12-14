@@ -69,3 +69,22 @@ Safe to repeat. See `history.md`. Settings: `MARIO_MAKER_ADMIN_KEY` (admin page)
 ## Account erasure (card #120)
 
 `DELETE http://openpak-mario-maker:9099/internal/accounts/{account_id}/data`, `Authorization: Bearer <ACCOUNT_ERASE_KEY>` (shared key; unset = 503). Listener `ERASE_ADDR` (default `:9099`) on the container network, not published. Erases the account's History claims; credits its published courses to "Deleted user" (courses stay, identity goes) using the Wii U NNID and PID from `MARIO_MAKER_LINK_URL`. Super Mario Maker 2 maker codes cannot be derived from the links, so SMM2 credits follow what the title server reports; anonymise them there. Idempotent; second call returns 0 rows.
+
+## Course reports
+
+Set `WEBSITE_ADMIN_ACCOUNT_IDS` to the comma-separated OpenPak website staff account IDs.
+With no IDs configured the report form is disabled. A signed-in player can report a
+published course once per open review. Reports use fixed categories. A report alone
+never changes visibility.
+
+Staff sign in with their own OpenPak accounts and open Library → Review course reports
+(`/admin/courses`). Review the linked course before deciding. Dismiss resolves the
+current reports, Hide excludes the listing from website discovery and Restore removes
+the hold. Refresh a stale review before retrying. The queue retains hidden listings
+and shows the 50 latest decisions. Account erasure removes reporter and reviewer IDs.
+
+These controls cover OpenMaker. A hidden course stays on the game server. The hold
+survives catalogue sync and is separate from deletion by the maker. Restoring a hold
+cannot restore a deleted upload. History takedowns still use the separate archive queue.
+Before rolling back to a build without moderation support, check for active holds.
+Older builds ignore the hidden flag.

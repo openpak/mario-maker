@@ -1,6 +1,7 @@
 {{define "content"}}
 <div class="page-head"><h1>Your library</h1></div>
 {{with .Data}}
+{{if .Reviewer}}<a class="btn" href="/admin/courses">Review course reports</a>{{end}}
 {{if .Maker}}<a class="btn" href="/maker/smm1/{{.Maker}}">Your Wii U courses</a>{{end}}
 {{if .Bookmarks}}<a class="btn" href="/bookmarks">Wii U bookmarks</a>{{end}}
 {{if .LinkFailed}}<p class="hint">Your Wii U account details are temporarily unavailable.</p>{{end}}

@@ -57,6 +57,13 @@ func (s *Store) EraseAccount(ctx context.Context, accountID string, makerKeys []
 		return 0, err
 	}
 	rows += int(tag.RowsAffected())
+	for _, sql := range []string{"UPDATE course_reports SET reporter=NULL WHERE reporter=$1", "UPDATE course_reviews SET reviewer=NULL WHERE reviewer=$1"} {
+		tag, err = tx.Exec(ctx, sql, accountID)
+		if err != nil {
+			return 0, err
+		}
+		rows += int(tag.RowsAffected())
+	}
 	for _, k := range makerKeys {
 		k = strings.ToLower(strings.TrimSpace(k))
 		if k == "" || k == "0" {

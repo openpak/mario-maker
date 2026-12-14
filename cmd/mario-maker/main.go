@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -120,8 +121,15 @@ func run(log *slog.Logger) error {
 	go sy.Run(ctx)
 
 	mb, _ := strconv.Atoi(env("MARIO_MAKER_THUMB_CACHE_MB", "64"))
+	var moderators []string
+	for _, id := range strings.Split(os.Getenv("WEBSITE_ADMIN_ACCOUNT_IDS"), ",") {
+		if id = strings.TrimSpace(id); id != "" {
+			moderators = append(moderators, id)
+		}
+	}
 	srv, err := web.New(web.Config{
-		Store: st, Upstream: clients,
+		ModeratorIDs: moderators,
+		Store:        st, Upstream: clients,
 		Auth: auth.New(auth.Config{PublicURL: os.Getenv("MARIO_MAKER_PUBLIC_URL"), OpenPakURL: os.Getenv("MARIO_MAKER_WEBSITE_URL"),
 			InternalURL: os.Getenv("MARIO_MAKER_SSO_URL"), Secret: os.Getenv("SSO_CLIENT_OPENMAKER_SECRET"),
 			SessionKey: os.Getenv("MARIO_MAKER_SESSION_KEY"), Log: log}),

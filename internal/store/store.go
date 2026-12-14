@@ -105,7 +105,7 @@ func (s *Store) migrate(ctx context.Context) error {
 		return err
 	}
 	defer conn.Exec(context.Background(), `SELECT pg_advisory_unlock(727301)`)
-	if _, err = conn.Exec(ctx, schema); err != nil {
+	if _, err = conn.Exec(ctx, schema+reportSchema); err != nil {
 		return err
 	}
 	if _, err = conn.Exec(ctx, archiveSchema); err != nil {
@@ -242,7 +242,7 @@ var ErrNotFound = errors.New("store: not found")
 
 // Course returns one live course.
 func (s *Store) Course(ctx context.Context, game, id string) (model.Course, error) {
-	c, err := scanCourse(s.pool.QueryRow(ctx, `SELECT `+courseCols+` FROM courses WHERE game=$1 AND course_id=$2 AND deleted_at IS NULL`, game, id))
+	c, err := scanCourse(s.pool.QueryRow(ctx, `SELECT `+courseCols+` FROM courses WHERE game=$1 AND course_id=$2 AND deleted_at IS NULL AND NOT hidden`, game, id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, ErrNotFound
 	}
@@ -266,7 +266,7 @@ func (s *Store) Maker(ctx context.Context, game, id string) (model.Maker, error)
 		return m, err
 	}
 	err = s.pool.QueryRow(ctx, `SELECT count(*), coalesce(sum(stars),0), coalesce(sum(plays),0), coalesce(max(maker_name),'')
-FROM courses WHERE game=$1 AND maker_id=$2 AND deleted_at IS NULL`, game, id).Scan(&m.Courses, &m.Stars, &m.Plays, &m.Name)
+FROM courses WHERE game=$1 AND maker_id=$2 AND deleted_at IS NULL AND NOT hidden`, game, id).Scan(&m.Courses, &m.Stars, &m.Plays, &m.Name)
 	if err != nil {
 		return m, err
 	}
@@ -289,7 +289,7 @@ func (s *Store) FilterChoices(ctx context.Context) (FilterChoices, error) {
  array_agg(DISTINCT style ORDER BY style) FILTER (WHERE style<>''),
  array_agg(DISTINCT theme ORDER BY theme) FILTER (WHERE theme<>''),
  array_agg(DISTINCT difficulty ORDER BY difficulty) FILTER (WHERE difficulty<>'')
- FROM courses WHERE deleted_at IS NULL`).Scan(&out.Styles, &out.Themes, &out.Difficulties)
+ FROM courses WHERE deleted_at IS NULL AND NOT hidden`).Scan(&out.Styles, &out.Themes, &out.Difficulties)
 	return out, err
 }
 
@@ -332,7 +332,7 @@ func tsQuery(text string) string {
 
 // Search returns one page of live courses and the total match count.
 func (s *Store) Search(ctx context.Context, q Query) ([]model.Course, int, error) {
-	where := []string{"deleted_at IS NULL"}
+	where := []string{"deleted_at IS NULL AND NOT hidden"}
 	var args []any
 	arg := func(v any) string { args = append(args, v); return fmt.Sprintf("$%d", len(args)) }
 	if q.Game != "" {
@@ -419,7 +419,7 @@ func (s *Store) Search(ctx context.Context, q Query) ([]model.Course, int, error
 
 // Counts returns live course counts per game.
 func (s *Store) Counts(ctx context.Context) (map[string]int, error) {
-	rows, err := s.pool.Query(ctx, `SELECT game, count(*) FROM courses WHERE deleted_at IS NULL GROUP BY game`)
+	rows, err := s.pool.Query(ctx, `SELECT game, count(*) FROM courses WHERE deleted_at IS NULL AND NOT hidden GROUP BY game`)
 	if err != nil {
 		return nil, err
 	}

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 
 	"github.com/openpak/mario-maker/internal/model"
@@ -36,6 +37,7 @@ func (s *Server) favourite(w http.ResponseWriter, r *http.Request) {
 }
 
 type libraryData struct {
+	Reviewer              bool
 	Courses               []model.Course
 	Prev, Next, Maker     string
 	Total                 int
@@ -55,7 +57,7 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 	}
 	pg, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	pg = max(1, min(pg, 1000000))
-	d := libraryData{Bookmarks: s.bookmarkEnabled()}
+	d := libraryData{Reviewer: slices.Contains(s.cfg.ModeratorIDs, user.ID), Bookmarks: s.bookmarkEnabled()}
 	var err error
 	d.Courses, d.Total, err = s.cfg.Store.Search(r.Context(), store.Query{FavouriteAccount: user.ID, Limit: pageSize, Offset: (pg - 1) * pageSize})
 	if err != nil {

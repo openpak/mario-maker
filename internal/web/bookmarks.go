@@ -166,7 +166,21 @@ func (s *Server) bookmarkList(w http.ResponseWriter, r *http.Request) {
 				s.fail(w, r, err)
 				return
 			}
-			d.State, d.Courses = "ok", list
+			ids := make([]string, 0, len(list))
+			for _, c := range list {
+				ids = append(ids, c.ID)
+			}
+			visible, err := s.cfg.Store.VisibleBookmarks(r.Context(), bookmarkGame, ids)
+			if err != nil {
+				s.fail(w, r, err)
+				return
+			}
+			d.State = "ok"
+			for _, c := range list {
+				if visible[c.ID] {
+					d.Courses = append(d.Courses, c)
+				}
+			}
 		}
 	}
 	s.render(w, r, "bookmarks", http.StatusOK, page{Title: "Your bookmarks", Desc: "Courses you bookmarked for Super Mario Maker on Wii U.", Data: d})

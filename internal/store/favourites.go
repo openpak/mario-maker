@@ -15,7 +15,7 @@ func (s *Store) SetFavourite(ctx context.Context, account, game, id string, add 
 	}
 	var visible bool
 	err := s.pool.QueryRow(ctx, `WITH visible AS (
- SELECT game,course_id FROM courses WHERE game=$2 AND course_id=$3 AND deleted_at IS NULL
+ SELECT game,course_id FROM courses WHERE game=$2 AND course_id=$3 AND deleted_at IS NULL AND NOT hidden
  ), saved AS (
  INSERT INTO favourites(account_id,game,course_id) SELECT $1,game,course_id FROM visible ON CONFLICT DO NOTHING
  ) SELECT EXISTS(SELECT FROM visible)`, account, game, id).Scan(&visible)

@@ -1,0 +1,23 @@
+{{define "content"}}{{with .Data}}
+<div class="page-head"><h1>Course reports</h1>
+<p>Hiding a listing removes it from OpenMaker. The game server keeps the original upload.</p></div>
+{{$csrf := .CSRF}}
+{{range .Reports}}
+<article class="card info">
+  <h2>{{if .Hidden}}Hidden · {{.Name}}{{else}}<a href="/course/{{.Game}}/{{.ID}}">{{or .Name "Untitled course"}}</a>{{end}}</h2>
+  <p>{{gameShort .Game}} · <code>{{.ID}}</code> · {{.Reasons}} · {{.Pending}} pending</p>
+  <form method="post" action="/admin/courses">
+    <input type="hidden" name="csrf" value="{{$csrf}}">
+    <input type="hidden" name="game" value="{{.Game}}">
+    <input type="hidden" name="id" value="{{.ID}}">
+    <input type="hidden" name="last" value="{{.LastID}}">
+    {{if .Hidden}}<button class="btn" name="decision" value="restore">Restore listing</button>
+    {{else}}<button class="btn" name="decision" value="dismiss">Dismiss reports</button>
+    <button class="btn" name="decision" value="hide">Hide listing</button>{{end}}
+  </form>
+</article>
+{{else}}<p>No open reports or hidden listings.</p>{{end}}
+<nav class="pager" aria-label="Course reports">{{if .Prev}}<a href="{{.Prev}}">Previous</a>{{end}}{{if .Next}}<a href="{{.Next}}">Next</a>{{end}}</nav>
+<h2>Recent decisions</h2>
+{{range .Reviews}}<p>{{stamp .Created}} · {{gameShort .Game}} · {{.ID}} · {{.Decision}} · {{.Reviewer}}</p>{{else}}<p>No decisions yet.</p>{{end}}
+{{end}}{{end}}

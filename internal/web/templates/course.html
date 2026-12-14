@@ -17,6 +17,20 @@
       {{if .Favourite}}<button class="btn" name="action" value="remove">Remove from favourites</button>
       {{else}}<button class="btn primary" name="action" value="add">Add to favourites</button>{{end}}
     </form>{{end}}
+    {{if .ReportToken}}
+    {{if .Reported}}<p role="status">Thanks. Your report is in the review queue.</p>
+    {{else}}<details><summary>Report course</summary>
+      <form method="post" action="/report/{{$c.Game}}/{{$c.ID}}">
+        <input type="hidden" name="csrf" value="{{.ReportToken}}">
+        <label for="reason">Reason</label>
+        <select class="field" id="reason" name="reason" required>
+          <option value="">Choose a reason</option>
+          <option>Offensive content</option><option>Spam</option>
+          <option>Misleading listing</option><option>Broken course</option>
+        </select>
+        <button class="btn" type="submit">Send report</button>
+      </form>
+    </details>{{end}}{{end}}
     <dl class="facts">
       <div><dt>Game</dt><dd>{{gameName $c.Game}}</dd></div>
       {{if $c.Style}}<div><dt>Style</dt><dd>{{title $c.Style}}</dd></div>{{end}}

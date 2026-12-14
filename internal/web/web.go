@@ -43,6 +43,7 @@ var idRe = regexp.MustCompile(`^[0-9A-Za-z_-]{1,40}$`)
 
 // Config wires the server.
 type Config struct {
+	ModeratorIDs  []string
 	Store         *store.Store
 	Upstream      map[string]*upstream.Client // by game; missing games have no thumbnails
 	Auth          *auth.Auth                  // nil when sign-in is off
@@ -150,6 +151,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /library", s.library)
 	mux.HandleFunc("POST /favourite/{game}/{id}", s.favourite)
 	s.historyRoutes(mux)
+	mux.HandleFunc("POST /report/{game}/{id}", s.report)
+	mux.HandleFunc("GET /admin/courses", s.review)
+	mux.HandleFunc("POST /admin/courses", s.review)
 	s.cfg.Auth.Routes(mux, s.signInFailed)
 	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -383,6 +387,8 @@ func (s *Server) browse(w http.ResponseWriter, r *http.Request) {
 }
 
 type courseData struct {
+	ReportToken    string
+	Reported       bool
 	Favourite      bool
 	FavouriteToken string
 	C              model.Course
@@ -416,6 +422,10 @@ func (s *Server) course(w http.ResponseWriter, r *http.Request) {
 	}
 	data := courseData{C: c, HasMaker: c.MakerID != "" && idRe.MatchString(c.MakerID), BM: s.bookmarkView(r, c)}
 	if user := s.cfg.Auth.User(r); user != nil && user.ID != "" {
+		if len(s.cfg.ModeratorIDs) > 0 {
+			data.ReportToken = s.csrfFor(r, "report")
+			data.Reported = r.URL.Query().Get("reported") == "1"
+		}
 		data.FavouriteToken = s.csrfFor(r, "favourite")
 		data.Favourite, err = s.cfg.Store.IsFavourite(r.Context(), user.ID, game, id)
 		if err != nil {
@@ -499,7 +509,7 @@ func (s *Server) thumb(w http.ResponseWriter, r *http.Request) {
 		s.thumbs.put(key, b, true)
 	}
 	w.Header().Set("Content-Type", "image/jpeg")
-	w.Header().Set("Cache-Control", "public, max-age=3600")
+	w.Header().Set("Cache-Control", "public, no-cache, must-revalidate")
 	w.Header().Set("ETag", `"`+key+`"`)
 	if r.Header.Get("If-None-Match") == `"`+key+`"` {
 		w.WriteHeader(http.StatusNotModified)
