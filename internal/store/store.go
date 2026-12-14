@@ -316,13 +316,34 @@ func (s *Store) Search(ctx context.Context, q Query) ([]model.Course, int, error
 		where = append(where, "maker_id="+arg(q.Maker))
 	}
 	if t := strings.TrimSpace(q.Text); t != "" {
-		// A pasted course code matches exactly; anything else is a full-text match.
-		code := arg(strings.ToUpper(t))
-		if tq := tsQuery(t); tq != "" {
-			where = append(where, fmt.Sprintf("(search @@ to_tsquery('simple', %s) OR upper(course_id)=%s)", arg(tq), code))
-		} else {
-			where = append(where, "upper(course_id)="+code)
+		// Keep the full-text query intact. Compare both forms of pasted
+		// codes so the same search works with console and website formatting.
+		raw := strings.ToUpper(t)
+		matches := []string{"upper(course_id)=" + arg(raw)}
+		compact := strings.ReplaceAll(raw, "-", "")
+		switch len(compact) {
+		case 9, 16:
+			width := 3
+			if len(compact) == 16 {
+				width = 4
+			}
+			var groups []string
+			for i := 0; i < len(compact); i += width {
+				groups = append(groups, compact[i:i+width])
+			}
+			grouped := strings.Join(groups, "-")
+			if raw == grouped || raw == compact {
+				a, b := arg(compact), arg(grouped)
+				matches = append(matches, "upper(course_id) IN ("+a+","+b+")")
+				if width == 3 {
+					matches = append(matches, "(game='smm2' AND upper(maker_id) IN ("+a+","+b+"))")
+				}
+			}
 		}
+		if tq := tsQuery(t); tq != "" {
+			matches = append(matches, "search @@ to_tsquery('simple', "+arg(tq)+")")
+		}
+		where = append(where, "("+strings.Join(matches, " OR ")+")")
 	}
 	w := strings.Join(where, " AND ")
 	var total int

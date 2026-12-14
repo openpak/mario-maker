@@ -17,7 +17,7 @@ func seed(t *testing.T, st *store.Store) {
 	cs := []model.Course{
 		{Game: "smm1", ID: "AAAA000000000001", Name: "Sky Castle", Description: "climb the tower", MakerID: "M1", MakerName: "Mia", Tags: []string{"speedrun"}, Created: now.Add(-3 * time.Hour), Stars: 5, Plays: 100},
 		{Game: "smm1", ID: "AAAA000000000002", Name: "Pipe Maze", MakerID: "M1", MakerName: "Mia", Tags: []string{"puzzle", "maze"}, Created: now.Add(-2 * time.Hour), Stars: 50, Plays: 10},
-		{Game: "smm2", ID: "ABC-DEF-GH1", Name: "Ghost House Rave", MakerID: "M2", MakerName: "Zed", Tags: []string{"music"}, Created: now.Add(-1 * time.Hour), Stars: 20, Plays: 500},
+		{Game: "smm2", ID: "ABC-DEF-GH1", Name: "Ghost House Rave", MakerID: "F213YBDS1", MakerName: "Zed", Tags: []string{"music"}, Created: now.Add(-1 * time.Hour), Stars: 20, Plays: 500},
 		{Game: "smm2", ID: "ABC-DEF-GH2", Name: "", MakerID: "", Created: time.Time{}},
 	}
 	if err := st.UpsertCourses(context.Background(), cs); err != nil {
@@ -59,7 +59,11 @@ func TestSearchAndSort(t *testing.T) {
 	check(store.Query{Text: "ghost rave"}, 1, "ABC-DEF-GH1")  // all words
 	check(store.Query{Text: "zed"}, 1, "ABC-DEF-GH1")         // maker name
 	check(store.Query{Text: "abc-def-gh2"}, 1, "ABC-DEF-GH2") // pasted course code
-	check(store.Query{Text: "!!! ???"}, 0, "")                // no usable words
+	check(store.Query{Text: "abcdefgh2"}, 1, "ABC-DEF-GH2")
+	check(store.Query{Text: "aaaa-0000-0000-0001"}, 1, "AAAA000000000001")
+	check(store.Query{Text: "f21-3yb-ds1"}, 1, "ABC-DEF-GH1")
+	check(store.Query{Text: "F213YBDS1", Game: "smm1"}, 0, "")
+	check(store.Query{Text: "!!! ???"}, 0, "") // no usable words
 	check(store.Query{Text: "castle'; DROP TABLE courses;--"}, 0, "")
 	check(store.Query{Maker: "M1"}, 2, "")
 	cs, total, _ := st.Search(ctx, store.Query{Sort: "newest", Limit: 2, Offset: 2})
