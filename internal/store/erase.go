@@ -52,6 +52,11 @@ func (s *Store) EraseAccount(ctx context.Context, accountID string, makerKeys []
 		return 0, err
 	}
 	rows := int(tag.RowsAffected())
+	tag, err = tx.Exec(ctx, `DELETE FROM favourites WHERE account_id=$1`, accountID)
+	if err != nil {
+		return 0, err
+	}
+	rows += int(tag.RowsAffected())
 	for _, k := range makerKeys {
 		k = strings.ToLower(strings.TrimSpace(k))
 		if k == "" || k == "0" {

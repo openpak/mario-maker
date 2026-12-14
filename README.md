@@ -10,7 +10,10 @@ Licence: AGPL-3.0-only. Go, standard library plus `pgx/v5` (and a pure-Go SQLite
 - Pages: home shelves with a tab per game, `/browse` (search, sort, pagination), `/course/{game}/{id}`,
   `/maker/{game}/{id}`, `/thumb/{game}/{id}.jpg`, `/healthz`.
 - `/history`: archived Wii U courses (2015 to 2018) as credited, browse-only history, with takedown and claim paths ([docs/history.md](docs/history.md)).
-- Optional sign-in display with the OpenPak account, off unless configured.
+- Optional OpenPak sign-in enables a private `/library` of favourites across both games.
+  Favourites belong to the signed-in account and do not rate courses or send them to a console.
+  A verified Wii U PID links to the corresponding maker page when it exists. Wii U bookmarks
+  use the title service separately. Account erasure removes saved favourites.
 
 Docs: [architecture](docs/architecture.md), [deploy](docs/deploy.md), [API contract](docs/api-contract.md), [history](docs/history.md).
 

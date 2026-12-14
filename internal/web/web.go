@@ -147,6 +147,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /maker/{game}/{id}", s.maker)
 	mux.HandleFunc("GET /thumb/{game}/{file}", s.thumb)
 	s.bookmarkRoutes(mux)
+	mux.HandleFunc("GET /library", s.library)
+	mux.HandleFunc("POST /favourite/{game}/{id}", s.favourite)
 	s.historyRoutes(mux)
 	s.cfg.Auth.Routes(mux, s.signInFailed)
 	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, r *http.Request) {
@@ -381,10 +383,12 @@ func (s *Server) browse(w http.ResponseWriter, r *http.Request) {
 }
 
 type courseData struct {
-	C        model.Course
-	HasMaker bool
-	Rate     string
-	BM       bookmarkView
+	Favourite      bool
+	FavouriteToken string
+	C              model.Course
+	HasMaker       bool
+	Rate           string
+	BM             bookmarkView
 }
 
 func (s *Server) course(w http.ResponseWriter, r *http.Request) {
@@ -410,7 +414,16 @@ func (s *Server) course(w http.ResponseWriter, r *http.Request) {
 	if c.Description != "" {
 		desc = c.Description
 	}
-	p := page{Title: name, Desc: truncate(desc, 200), OGType: "article", Data: courseData{C: c, HasMaker: c.MakerID != "" && idRe.MatchString(c.MakerID), BM: s.bookmarkView(r, c)}}
+	data := courseData{C: c, HasMaker: c.MakerID != "" && idRe.MatchString(c.MakerID), BM: s.bookmarkView(r, c)}
+	if user := s.cfg.Auth.User(r); user != nil && user.ID != "" {
+		data.FavouriteToken = s.csrfFor(r, "favourite")
+		data.Favourite, err = s.cfg.Store.IsFavourite(r.Context(), user.ID, game, id)
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
+	}
+	p := page{Title: name, Desc: truncate(desc, 200), OGType: "article", Data: data}
 	if c.HasThumbnail {
 		p.OGImage = s.base(r) + thumbPath(c)
 	}

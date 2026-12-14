@@ -46,6 +46,13 @@ CREATE INDEX IF NOT EXISTS courses_created_idx ON courses (created DESC NULLS LA
 CREATE INDEX IF NOT EXISTS courses_stars_idx ON courses (stars DESC) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS courses_plays_idx ON courses (plays DESC) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS courses_maker_idx ON courses (game, maker_id) WHERE deleted_at IS NULL;
+CREATE TABLE IF NOT EXISTS favourites (
+  account_id text NOT NULL CHECK (account_id <> ''),
+  game text NOT NULL,
+  course_id text NOT NULL,
+  PRIMARY KEY (account_id, game, course_id),
+  FOREIGN KEY (game, course_id) REFERENCES courses(game, course_id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS makers (
   game      text        NOT NULL,
   maker_id  text        NOT NULL,
@@ -288,6 +295,7 @@ func (s *Store) FilterChoices(ctx context.Context) (FilterChoices, error) {
 
 // Query selects courses for the shelves and /browse.
 type Query struct {
+	FavouriteAccount         string // trusted session account ID only
 	Style, Theme, Difficulty string
 	Game                     string // "" for both games
 	Text                     string
@@ -332,6 +340,9 @@ func (s *Store) Search(ctx context.Context, q Query) ([]model.Course, int, error
 	}
 	if q.Maker != "" {
 		where = append(where, "maker_id="+arg(q.Maker))
+	}
+	if q.FavouriteAccount != "" {
+		where = append(where, "(game, course_id) IN (SELECT game, course_id FROM favourites WHERE account_id="+arg(q.FavouriteAccount)+")")
 	}
 	if q.Style != "" {
 		where = append(where, "style="+arg(q.Style))

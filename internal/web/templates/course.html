@@ -12,6 +12,11 @@
     {{else if eq .State "saved"}}<form class="bookmark" method="post" action="/unbookmark/{{$c.Game}}/{{$c.ID}}"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn" type="submit">Bookmarked: remove</button> <a href="/bookmarks">All bookmarks</a></form>
     {{else if eq .State "signin"}}<p class="hint">Sign in with your OpenPak account to bookmark this course for your Wii U.</p>
     {{else if eq .State "link"}}<p class="hint">Link your Wii U Network ID to your OpenPak account to bookmark this course.</p>{{end}}{{end}}
+    {{if .FavouriteToken}}<form method="post" action="/favourite/{{$c.Game}}/{{$c.ID}}">
+      <input type="hidden" name="csrf" value="{{.FavouriteToken}}">
+      {{if .Favourite}}<button class="btn" name="action" value="remove">Remove from favourites</button>
+      {{else}}<button class="btn primary" name="action" value="add">Add to favourites</button>{{end}}
+    </form>{{end}}
     <dl class="facts">
       <div><dt>Game</dt><dd>{{gameName $c.Game}}</dd></div>
       {{if $c.Style}}<div><dt>Style</dt><dd>{{title $c.Style}}</dd></div>{{end}}

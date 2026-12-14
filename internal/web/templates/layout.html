@@ -32,6 +32,7 @@
     <nav aria-label="Main" class="navlinks">
       <a href="/" {{if eq .Path "/"}}aria-current="page"{{end}}>Home</a>
       <a href="/browse" {{if eq .Path "/browse"}}aria-current="page"{{end}}>Browse</a>
+      {{if .User}}<a href="/library" {{if eq .Path "/library"}}aria-current="page"{{end}}>Library</a>{{end}}
       <a href="/history" {{if hasPrefix .Path "/history"}}aria-current="page"{{end}}>History</a>
     </nav>
     {{$h := hasPrefix .Path "/history"}}{{if not (noSearch .Path)}}<form class="search" action="{{if $h}}/history{{else}}/browse{{end}}" method="get" role="search">

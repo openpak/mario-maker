@@ -1,0 +1,16 @@
+{{define "content"}}
+<div class="page-head"><h1>Your library</h1></div>
+{{with .Data}}
+{{if .Maker}}<a class="btn" href="/maker/smm1/{{.Maker}}">Your Wii U courses</a>{{end}}
+{{if .Bookmarks}}<a class="btn" href="/bookmarks">Wii U bookmarks</a>{{end}}
+{{if .LinkFailed}}<p class="hint">Your Wii U account details are temporarily unavailable.</p>{{end}}
+<h2>Favourites ({{num .Total}})</h2>
+<p class="hint">Your favourites are private to OpenMaker. Saving a course here leaves its in-game rating unchanged.</p>
+{{if .Courses}}<ul class="grid">{{range .Courses}}{{template "card" .}}{{end}}</ul>
+{{else if not .Prev}}<div class="notice"><p>Open a course and choose Add to favourites to save it here.</p><a class="btn primary" href="/browse">Browse courses</a></div>{{end}}
+<nav class="pager" aria-label="Favourites pages">
+  {{if .Prev}}<a class="btn" rel="prev" href="{{.Prev}}">Previous</a>{{end}}
+  {{if .Next}}<a class="btn" rel="next" href="{{.Next}}">Next</a>{{end}}
+</nav>
+{{end}}
+{{end}}
