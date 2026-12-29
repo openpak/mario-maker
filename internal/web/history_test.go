@@ -107,8 +107,10 @@ func TestHistoryPages(t *testing.T) {
 	}
 
 	// course detail
-	code, body, hd := get(h, "/history/course/AAAA-0000-0000-0001")
-	for _, want := range []string{"Archived · Originally by", `href="/history/maker/mia_99"`, "Mia &lt;b&gt;", "Not playable yet", `<code class="copy"`, "AAAA-0000-0000-0001",
+	code, body, hd := get(h, "/history/course/AAAA-0000-0000-0001?ref=test")
+	for _, want := range []string{"Archived · Originally by",
+		"Archive only · Not playable · Super Mario Maker (Wii U) · AAAA-0000-0000-0001\nhttps://maker.example/history/course/AAAA-0000-0000-0001</textarea>",
+		`og:description" content="Archive only · Not playable · Super Mario Maker (Wii U) · AAAA-0000-0000-0001 · Originally by Mia &lt;b&gt; (2015)"`, `href="/history/maker/mia_99"`, "Mia &lt;b&gt;", "Not playable yet", `<code class="copy"`, "AAAA-0000-0000-0001",
 		"1,200", "5,000", "40.5%", "17 Sep 2015", "Super Mario Bros.", "Remove this", "/history/takedown?kind=course&amp;id=AAAA-0000-0000-0001", "This is mine", `content="noindex, follow"`} {
 		if code != 200 || !strings.Contains(body, want) {
 			t.Errorf("course page missing %q (%d)", want, code)

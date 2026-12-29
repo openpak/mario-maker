@@ -5,6 +5,7 @@
   <span class="badge warn">Not playable yet</span></p>
   <h1 translate="no" dir="auto">{{if $c.Name}}{{$c.Name}}{{else}}Untitled course{{end}}</h1>
   <p class="idline"><span class="label">Course code</span> <code class="copy" title="Click to select, then copy">{{$c.ID}}</code></p>
+  {{template "shareCourse" $}}
   {{if $c.MakerClaim}}<p class="by">Maker profile claimed by <span translate="no" dir="auto">{{$c.MakerClaim}}</span>.</p>{{end}}
   <dl class="facts">
     <div><dt>Style</dt><dd>{{theme $c.Theme}}</dd></div>

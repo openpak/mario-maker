@@ -192,6 +192,7 @@ type page struct {
 	AuthOn     bool
 	WebsiteURL string
 	Canonical  string
+	ShareLabel string
 	OGImage    string
 	OGType     string
 	NoIndex    bool
@@ -434,9 +435,14 @@ func (s *Server) course(w http.ResponseWriter, r *http.Request) {
 	if name == "" {
 		name = "Untitled course"
 	}
-	desc := fmt.Sprintf("%s by %s. %s", name, orDash(c.MakerName), model.GameName(game))
+	label := model.GameName(game) + " · " + id
+	maker := c.MakerName
+	if maker == "" && idRe.MatchString(c.MakerID) {
+		maker = c.MakerID
+	}
+	desc := label + " · By " + orDashMaker(maker)
 	if c.Description != "" {
-		desc = c.Description
+		desc += " — " + c.Description
 	}
 	data := courseData{C: c, HasMaker: c.MakerID != "" && idRe.MatchString(c.MakerID), BM: s.bookmarkView(r, c)}
 	if user := s.cfg.Auth.User(r); user != nil && user.ID != "" {
@@ -451,7 +457,8 @@ func (s *Server) course(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	p := page{Title: name, Desc: truncate(desc, 200), OGType: "article", Data: data}
+	p := page{Title: name, Desc: truncate(desc, 200), OGType: "article", Data: data,
+		ShareLabel: label, Canonical: s.base(r) + "/course/" + game + "/" + id}
 	if c.HasThumbnail {
 		p.OGImage = s.base(r) + thumbPath(c)
 	}

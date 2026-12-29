@@ -22,6 +22,7 @@
 <link rel="icon" href="/static/favicon-32.png?v={{.Asset}}" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v={{.Asset}}">
 <link rel="stylesheet" href="/static/site.css?v={{.Asset}}">
+{{if .ShareLabel}}<script src="/static/share.js?v={{.Asset}}" defer></script>{{end}}
 <script src="/static/pillselect.js?v={{.Asset}}" defer></script>
 </head>
 <body>
@@ -108,3 +109,11 @@
   <p><strong>Is this yours?</strong> Claim it, or ask for it to be removed. A removal request hides the entry at once. Takedowns are honoured within 48 hours.</p>
   <p class="row"><a class="btn" href="{{.Mine}}">This is mine</a> <a class="btn" href="{{.Remove}}">Remove this</a></p>
 </aside>{{end}}
+
+{{define "shareCourse"}}<details class="share-course">
+  <summary>Share in OpenPak Community</summary>
+  <p class="hint">Copy this text and paste it into a chat. You choose where to send it.</p>
+  <textarea class="field" rows="3" readonly aria-label="Course details and link" translate="no">{{.ShareLabel}}
+{{.Canonical}}</textarea>
+  <span role="status"></span>
+</details>{{end}}

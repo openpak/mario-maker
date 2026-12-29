@@ -6,6 +6,7 @@
     <h1 translate="no" dir="auto">{{if $c.Name}}{{$c.Name}}{{else}}Untitled course{{end}}</h1>
     <p class="by">by {{if .HasMaker}}<a href="/maker/{{$c.Game}}/{{$c.MakerID}}">{{if $c.MakerName}}{{$c.MakerName}}{{else}}{{$c.MakerID}}{{end}}</a>{{else if $c.MakerName}}{{$c.MakerName}}{{else}}unknown maker{{end}}</p>
     <p class="idline"><span class="label">Course ID</span> <code class="copy" title="Click to select, then copy">{{$c.ID}}</code></p>
+  {{template "shareCourse" $}}
     {{if $c.Description}}<p class="descr">{{$c.Description}}</p>{{end}}
     {{if $c.Tags}}<ul class="tags" aria-label="Tags">{{range $c.Tags}}<li><a class="badge" href="/browse?q={{.}}&amp;game={{$c.Game}}">{{.}}</a></li>{{end}}</ul>{{end}}
     {{with .BM}}{{if eq .State "ready"}}<form class="bookmark" method="post" action="/bookmark/{{$c.Game}}/{{$c.ID}}"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn primary" type="submit">Bookmark for my Wii U</button></form>

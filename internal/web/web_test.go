@@ -104,8 +104,11 @@ func TestPagesPopulated(t *testing.T) {
 		t.Error("course name not escaped")
 	}
 
-	code, body, _ = get(h, "/course/smm1/0123456789ABCDEF")
+	code, body, _ = get(h, "/course/smm1/0123456789ABCDEF?reported=1")
 	for _, want := range []string{"Sky &lt;Castle&gt;", `<code class="copy"`, "0123456789ABCDEF", "1,234", "/maker/smm1/M1", "speedrun", "Hard", "25.0%",
+		`og:description" content="Super Mario Maker (Wii U) · 0123456789ABCDEF · By Mia — climb &amp; jump"`,
+		`og:url" content="https://courses.example/course/smm1/0123456789ABCDEF"`,
+		"Super Mario Maker (Wii U) · 0123456789ABCDEF\nhttps://courses.example/course/smm1/0123456789ABCDEF</textarea>",
 		`og:image" content="https://courses.example/preview/smm1/0123456789ABCDEF?v=`, `og:title`, `rel="canonical"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("course page missing %q", want)
@@ -116,7 +119,7 @@ func TestPagesPopulated(t *testing.T) {
 	}
 	// A course with nothing but an id still renders.
 	code, body, _ = get(h, "/course/smm2/ABC-DEF-GH1")
-	for _, want := range []string{"Untitled course", "unknown maker", "No thumbnail"} {
+	for _, want := range []string{"Untitled course", "unknown maker", "No thumbnail", "Super Mario Maker 2 (Switch) · ABC-DEF-GH1 · By an unknown maker", "/static/share.js?"} {
 		if code != 200 || !strings.Contains(body, want) {
 			t.Errorf("bare course: %d, missing %q", code, want)
 		}
