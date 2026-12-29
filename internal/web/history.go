@@ -177,7 +177,7 @@ func (s *Server) historyCourse(w http.ResponseWriter, r *http.Request) {
 	label := "Archive only · Not playable · Super Mario Maker (Wii U) · " + c.ID
 	desc := fmt.Sprintf("%s · Originally by %s (%d)", label, orDashMaker(maker), c.Created.Year())
 	s.render(w, r, "history_course", http.StatusOK, page{Title: name, Desc: truncate(desc, 200), NoIndex: true, OGType: "article",
-		ShareLabel: label, Canonical: s.base(r) + "/history/course/" + c.ID,
+		ShareLabel: label + "\n" + courseCredit(name, maker), Canonical: s.base(r) + "/history/course/" + c.ID,
 		Data: historyCourseData{C: c, Rate: rate, HasMaker: c.MakerID != "" && nnidRe.MatchString(c.MakerID)}})
 }
 

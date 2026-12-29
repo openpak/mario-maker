@@ -19,6 +19,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/openpak/mario-maker/internal/auth"
 	"github.com/openpak/mario-maker/internal/link"
@@ -458,7 +459,7 @@ func (s *Server) course(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	p := page{Title: name, Desc: truncate(desc, 200), OGType: "article", Data: data,
-		ShareLabel: label, Canonical: s.base(r) + "/course/" + game + "/" + id}
+		ShareLabel: label + "\n" + courseCredit(name, maker), Canonical: s.base(r) + "/course/" + game + "/" + id}
 	if c.HasThumbnail {
 		p.OGImage = s.base(r) + thumbPath(c)
 	}
@@ -592,6 +593,25 @@ func orDash(s string) string {
 		return "unknown maker"
 	}
 	return s
+}
+
+// Community may display the message without a preview. Keep the public credit
+// on one line and leave links, mentions and chat formatting out of both fields.
+func courseCredit(name, maker string) string {
+	clean := func(text, fallback string) string {
+		text = strings.Map(func(r rune) rune {
+			if unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.IsMark(r) ||
+				unicode.Is(unicode.So, r) || strings.ContainsRune("!?-+&’'(),、。！？ー", r) {
+				return r
+			}
+			return ' '
+		}, text)
+		if text = truncate(text, 64); text == "" {
+			return fallback
+		}
+		return text
+	}
+	return "“" + clean(name, "Untitled course") + "” by " + clean(maker, "an unknown maker")
 }
 
 func truncate(s string, n int) string {
