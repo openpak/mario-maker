@@ -269,6 +269,8 @@ li.ps-holder { margin: 0; padding: 0; }
 }
 
 .share-course { margin: 1rem 0; }
+.share-actions:empty { display: none; }
+.share-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
 .share-course summary { cursor: pointer; color: var(--accent); font-weight: 700; }
 .share-course textarea.field { display: block; width: 100%; margin: .5rem 0; user-select: all; }
 .share-course [role="status"] { margin-inline-start: .5rem; }

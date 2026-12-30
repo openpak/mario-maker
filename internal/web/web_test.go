@@ -108,6 +108,7 @@ func TestPagesPopulated(t *testing.T) {
 	for _, want := range []string{"Sky &lt;Castle&gt;", `<code class="copy"`, "0123456789ABCDEF", "1,234", "/maker/smm1/M1", "speedrun", "Hard", "25.0%",
 		`og:description" content="Super Mario Maker (Wii U) · 0123456789ABCDEF · By Mia — climb &amp; jump"`,
 		`og:url" content="https://courses.example/course/smm1/0123456789ABCDEF"`,
+		`class="row share-actions"`, `href="https://community.openpak.org/channels/@me"`,
 		"Super Mario Maker (Wii U) · 0123456789ABCDEF\n“Sky Castle” by Mia\nhttps://courses.example/course/smm1/0123456789ABCDEF</textarea>",
 		`og:image" content="https://courses.example/preview/smm1/0123456789ABCDEF?v=`, `og:title`, `rel="canonical"`} {
 		if !strings.Contains(body, want) {

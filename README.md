@@ -9,12 +9,14 @@ Licence: AGPL-3.0-only. Go, standard library plus `pgx/v5` (and a pure-Go SQLite
   ([docs/api-contract.md](docs/api-contract.md)).
 - Pages: home shelves with a tab per game, `/browse` (search, sort, pagination), `/course/{game}/{id}`,
   `/maker/{game}/{id}`, `/preview/{game}/{id}`, `/healthz`.
-- Course pages offer a selectable Community message and optional clipboard button.
+- Course pages offer a selectable Community message, an inbox link and optional share and copy buttons.
   The text includes the game, public course ID, title, maker and canonical URL
   without query parameters. The title and credit are bounded plain text even
   when link previews are unavailable. Descriptions stay out of chat. Archive messages lead with a playability warning. Open Graph
   descriptions preserve attribution before optional course text. Sharing makes
-  no Community API calls and requires an explicit paste and send.
+  no Community API calls. The device picker receives only the same text via
+  `navigator.share`. Players choose the destination and send in that app.
+  Run `node --test tools/share.test.mjs` to check the picker and fallbacks.
 - Browse supports game, style, theme and difficulty filters, full or compact IDs, and
   `sort=weekly` for the latest seven days of uploads or `sort=trending` for observed play growth.
   Delayed feeds show a warning while the last catalogue remains readable.

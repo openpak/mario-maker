@@ -109,6 +109,7 @@ func TestHistoryPages(t *testing.T) {
 	// course detail
 	code, body, hd := get(h, "/history/course/AAAA-0000-0000-0001?ref=test")
 	for _, want := range []string{"Archived · Originally by",
+		`class="row share-actions"`, `href="https://community.openpak.org/channels/@me"`,
 		"Archive only · Not playable · Super Mario Maker (Wii U) · AAAA-0000-0000-0001\n“Sky Castle” by Mia b\nhttps://maker.example/history/course/AAAA-0000-0000-0001</textarea>",
 		`og:description" content="Archive only · Not playable · Super Mario Maker (Wii U) · AAAA-0000-0000-0001 · Originally by Mia &lt;b&gt; (2015)"`, `href="/history/maker/mia_99"`, "Mia &lt;b&gt;", "Not playable yet", `<code class="copy"`, "AAAA-0000-0000-0001",
 		"1,200", "5,000", "40.5%", "17 Sep 2015", "Super Mario Bros.", "Remove this", "/history/takedown?kind=course&amp;id=AAAA-0000-0000-0001", "This is mine", `content="noindex, follow"`} {
