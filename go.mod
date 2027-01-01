@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/jackc/pgx/v5 v5.11.0
-	golang.org/x/text v0.29.0
+	golang.org/x/text v0.39.0
 	modernc.org/sqlite v1.61.1
 )
 
